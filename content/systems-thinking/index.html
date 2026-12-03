@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Systems thinking: a visual primer</title>
+<meta name="description" content="An interactive primer on systems thinking in 25 animated scenes: stocks, flows, feedback loops, delays, traps, and leverage points. After Donella Meadows, Thinking in Systems.">
+<meta name="theme-color" content="#04090d">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Systems thinking: a visual primer">
+<meta property="og:description" content="25 animated scenes on stocks, flows, feedback loops, delays, traps, and leverage points. Watch them run and play with the pieces.">
+<meta property="og:url" content="https://nibzard.github.io/systems-thinking/">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%2319a4b7' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23eef4f4'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -124,6 +131,17 @@ body {
   transform: scaleX(0); transform-origin: left center; pointer-events: none;
 }
 .chap-btn { display: none; }
+.nav { position: relative; }
+.tip {
+  position: absolute; bottom: calc(100% - 2px); left: 0; transform: translateX(-50%) translateY(4px); max-width: min(320px, 80vw);
+  padding: 7px 11px 8px; border-radius: 8px; background: rgba(9, 20, 26, 0.96); border: 1px solid var(--hair-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); pointer-events: none; opacity: 0; white-space: nowrap;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.tip.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.tip-k { display: block; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+.tip-t { display: block; margin-top: 2px; font-family: var(--serif); font-size: 15px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+@media (hover: none) and (pointer: coarse) { .tip { display: none; } }
 @media (max-width: 639px) {
   .cell { display: none; }
   .chap-btn { display: block; }
@@ -487,8 +505,24 @@ function buildBar() {
     const f = document.createElement('span'); f.className = 'fill'; b.appendChild(f);
     b.addEventListener('click', () => go(i, true));
     box.appendChild(b); cells.push(b); fills.push(f);
+    for (const ev of ['mouseenter', 'focus']) b.addEventListener(ev, () => showTip(b, i));
+    for (const ev of ['mouseleave', 'blur']) b.addEventListener(ev, hideTip);
   });
+  for (const ev of ['mouseenter', 'focus']) chapBtns.forEach((cb, c) => cb.addEventListener(ev, () => showTip(cb, chapStart[c], true)));
+  for (const ev of ['mouseleave', 'blur']) chapBtns.forEach((cb) => cb.addEventListener(ev, hideTip));
 }
+const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('aria-hidden', 'true');
+tip.innerHTML = '<span class="tip-k"></span><span class="tip-t"></span>';
+function showTip(btn, i, chapter) {
+  const sc = SCENES[i], ch = CHAPTERS[sc.ch], nav = el.bar.parentElement;
+  if (tip.parentElement !== nav) nav.appendChild(tip);
+  tip.firstChild.textContent = (ch[0] ? 'Chapter ' + ch[0] + ' · ' : '') + ch[2] + (chapter ? '' : ' · ' + (i + 1) + '/' + SCENES.length);
+  tip.lastChild.textContent = chapter ? (chapEnd[sc.ch] - i) + (chapEnd[sc.ch] - i > 1 ? ' scenes' : ' scene') : sc.t;
+  const nb = nav.getBoundingClientRect(), bb = btn.getBoundingClientRect(), half = Math.min(tip.offsetWidth, nb.width) / 2 + 8;
+  tip.style.left = clamp(bb.left + bb.width / 2 - nb.left, half, nb.width - half) + 'px';
+  tip.classList.add('on');
+}
+function hideTip() { tip.classList.remove('on'); }
 const hintText = (i) => i > 0 ? SCENES[i].h || '' : auto ? 'Autoplay is on. ' + SCENES[0].h : coarse ? 'Autoplay is off. Swipe left or right to change scene.' : 'Autoplay is off. Press Space to play, or → to go on.';
 function setCopy(i) {
   const sc = SCENES[i], token = ++copyToken;
@@ -953,6 +987,14 @@ function drawOrbs() {
     ctx.textAlign = 'center';
     ctx.fillStyle = rgba(C.ink, a); ctx.font = F(600, 30); ctx.fillText(Math.round(osc.r * 100) + '%', cx, cy + 4);
     ctx.fillStyle = rgba(C.ink3, a); ctx.font = F(500, 11); tracked('IN STEP', cx, cy + 24, 1.8, 'center');
+  }
+  if (VIS[cur].m === 'calm' && v.links > 0.5 && ringR > 60) {
+    // Closing words in the middle of the ring: the parts from scene 4, now one whole.
+    const a = clamp((sceneT - 1.5) / 2, 0, 1) * clamp((v.links - 0.5) * 2, 0, 1), fs = Math.round(clamp(ringR * 0.19, 17, 30));
+    ctx.textAlign = 'center';
+    ctx.fillStyle = rgba(C.ink, 0.95 * a); ctx.font = 'italic 400 ' + fs + 'px ' + cssVar('--serif');
+    ctx.fillText('See the whole.', cx, cy + fs * 0.3);
+    ctx.fillStyle = rgba(C.ink3, 0.9 * a); ctx.font = F(500, 10.5); tracked('THE END', cx, cy + fs * 0.3 + 22, 2.2, 'center');
   }
 }
 function drawRipples() {
@@ -2388,12 +2430,20 @@ function drawChartCard(r, a) {
 
   ctx.save(); ctx.beginPath(); ctx.rect(f.x0 - 0.5, f.y0 - 6, pw + 1, ph + 6); ctx.clip();
   ctx.font = F(400, 10.5);
-  if (!small) src.marks.forEach((m, i) => {
-    const x = xOf(m.t); if (x < f.x0 - 1) return;
-    ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, f.y0); ctx.lineTo(Math.round(x) + 0.5, f.y1); ctx.strokeStyle = 'rgba(147,166,171,0.45)'; ctx.lineWidth = 1; ctx.stroke();
-    if (x > f.x1 - 78) return;
-    ctx.fillStyle = C.ink3; ctx.fillText(m.label, x + 5, f.y0 + 11 + (i % 2) * 13);
-  });
+  const markLabels = [];
+  if (!small) {
+    const rows = [[], []], vis = src.marks.map((m) => ({ m, x: xOf(m.t) })).filter((q) => q.x >= f.x0 - 1);
+    for (const q of vis) { ctx.beginPath(); ctx.moveTo(Math.round(q.x) + 0.5, f.y0); ctx.lineTo(Math.round(q.x) + 0.5, f.y1); ctx.strokeStyle = 'rgba(147,166,171,0.45)'; ctx.lineWidth = 1; ctx.stroke(); }
+    // Newest mark first: it gets the top row. An older label that has no free row is left out.
+    for (let k = vis.length - 1; k >= 0; k--) {
+      const q = vis[k], w = ctx.measureText(q.m.label).width;
+      const x = q.x + w + 10 > f.x1 ? q.x - 5 - w : q.x + 5;
+      if (x < f.x0 + 2) continue;
+      const row = rows.findIndex((rw) => rw.every(([a, b]) => x + w + 8 < a || x > b + 8));
+      if (row < 0) continue;
+      rows[row].push([x, x + w]); markLabels.push([q.m.label, x, f.y0 + 11 + row * 13]);
+    }
+  }
   if (cfg.rug) {
     const bw = Math.max(2, (RAIN[1] / win) * pw);
     ctx.fillStyle = rgba(C.inflow, 0.75);
@@ -2437,6 +2487,9 @@ function drawChartCard(r, a) {
     });
   }
   ctx.font = F(400, 11); ctx.lineJoin = 'round';
+  ctx.font = F(400, 10.5);
+  for (const [ml, x, ly] of markLabels) { ctx.strokeStyle = rgba(C.surface, 0.92); ctx.lineWidth = 3.5; ctx.strokeText(ml, x, ly); ctx.fillStyle = C.ink3; ctx.fillText(ml, x, ly); }
+  ctx.font = F(400, 11);
   for (const [gl, x, ly, col] of labels) { ctx.strokeStyle = rgba(C.surface, 0.9); ctx.lineWidth = 3; ctx.strokeText(gl, x, ly); ctx.fillStyle = col; ctx.fillText(gl, x, ly); }
   ctx.restore();
 
