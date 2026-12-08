@@ -1,0 +1,12 @@
+{
+  "title": "Qwen4 with a loop adapter: a benchmark",
+  "description": "The same local model with and without a loop adapter, on two hard one-file coding tasks with the Pi coding agent. 12 runs, tested by programs.",
+  "date": "2026-12-08",
+  "updated": "2026-12-08T10:02:24.644Z",
+  "tags": [
+    "qwen4",
+    "benchmark",
+    "agents"
+  ],
+  "unlisted": false
+}
