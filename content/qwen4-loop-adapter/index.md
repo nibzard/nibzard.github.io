@@ -1,5 +1,23 @@
 <style>.prose th,.prose td{overflow-wrap:normal}</style>
 
+## TL;DR
+
+One local model (Qwen4-35B-A3B, 4-bit) did two hard one-file coding tasks with the Pi agent, three runs for each of its two ways to run: `base` (the model as it is) and `looped` (the model with a loop adapter).
+
+- On the galaxy page, `looped` passed 2 runs of 3 and `base` 1 of 3. The best page of the twelve is from `looped`. This does not prove that the adapter helps: the difference is one sample, and the results inside one arm vary as much as the results between the arms (Sections 7 and 12).
+- `looped` is 16% to 29% slower in the speed tests (Section 9).
+- On the codec task, both arms failed all three runs at 160,000 output tokens (Section 7).
+
+### Practical take-away: the looped model with the Pi agent
+
+These five points are the judgment of the author from the 12 runs.
+
+1. Keep `base` as your default. The adapter costs speed, and that result is stable. Its gain in quality is one sample.
+2. Use `looped` for a second attempt on a single HTML page with graphics. It did well on that type of task here: its two pages that pass all tests got the two best picture scores (3 of 3). Section 8 has a recording of the best page.
+3. Do not expect `looped` to finish a task that is too hard for the model. On the codec task, `base` came farther: one of its files reads all 24 test streams. The best file of `looped` reads 6 of 24.
+4. To start it, add one flag to the command of the server: `--loop-adapter sliderforthewin/Looped-Qwen4-35B-A3B:mlx/default_t2`. The agent does not change.
+5. With either arm, give the agent a large budget of output tokens, and stop it when the tests pass. The passes came at 63,739 output tokens (`base`), and at 75,478 and 141,531 (`looped`). After a pass, the agents continued for 10 minutes and for 45 minutes. In the run of `looped`, one tool call did not return for 33 minutes.
+
 ## About this report
 
 An AI coding agent (Claude Code) made the test programs, ran the benchmark and wrote this text at the request of the owner of the machine. The text is for a developer who did not see the work. Most of the text is in Simplified Technical English (ASD-STE100), with some passages in a freer style. Each number comes from the files in `results` and `runs`. These files are in the project folder `qwen4-loop-bench`. The folder is not published.
@@ -316,6 +334,10 @@ Two rules of the task have no test: "Color each body by its speed" and "Draw mot
 - `base` galaxy-1 colors each body by its speed, from blue to red. Its trails are short: the code makes the previous frame 25% darker at each frame. The screenshot shows no trail.
 - `looped` galaxy-1 keeps 18 positions for each body and draws them as a line. Its palette goes from deep blue to white with the speed, but almost all bodies are at the slow end. Thus the picture has one color.
 - `looped` galaxy-3 has a palette from deep blue through cyan and yellow to orange and white, by speed. It draws a line through the stored positions of each body. It satisfies both rules.
+
+The video shows the best page of the twelve, `looped` galaxy-3, from its first frame. It has 12 seconds of the page. The window of the browser had 1280 × 800 pixels, and the video has 960 × 600. The page ran at 60 frames per second. The video keeps every second frame.
+
+<video src="galaxy-looped-3.mp4" poster="galaxy-looped-3.jpg" controls loop playsinline preload="metadata" width="960" height="600"></video>
 
 ## 9. Results: the speed
 
